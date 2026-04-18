@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FF11 ビシージ 募金計算</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --sub: #4b5563;
+      --accent: #1f8f4f;
+      --accent-soft: #e9f7ef;
+      --border: #d1d5db;
+      --error: #b91c1c;
+      --shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #111827;
+        --text: #f3f4f6;
+        --sub: #cbd5e1;
+        --accent: #4ade80;
+        --accent-soft: #102717;
+        --border: #374151;
+        --error: #fca5a5;
+        --shadow: 0 12px 30px rgba(0,0,0,0.3);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.6rem;
+      line-height: 1.3;
+    }
+    p {
+      margin: 0 0 14px;
+      color: var(--sub);
+    }
+    .note {
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 16px 0 20px;
+      color: var(--text);
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+    input[type="number"] {
+      flex: 1 1 220px;
+      min-width: 0;
+      font-size: 1.1rem;
+      padding: 14px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+    button {
+      flex: 0 0 auto;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--accent);
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .error {
+      margin-top: 12px;
+      color: var(--error);
+      font-weight: 600;
+      min-height: 1.5em;
+    }
+    .result {
+      margin-top: 20px;
+      display: none;
+    }
+    .result.show {
+      display: block;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .tile {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: color-mix(in srgb, var(--card) 85%, var(--accent-soft));
+    }
+    .tile .k {
+      font-size: 0.95rem;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .tile .v {
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .foot {
+      margin-top: 20px;
+      font-size: 0.95rem;
+      color: var(--sub);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>FF11 ビシージ 募金計算</h1>
+      <p>皇都防衛値を入力すると、必要なアトルガン青銅貨の枚数を計算します。</p>
+
+      <div class="note">
+        <strong>「現在の皇都防衛値を入力してください」</strong>
+      </div>
+
+      <label for="defense">皇都防衛値（1〜200）</label>
+      <div class="row">
+        <input id="defense" type="number" inputmode="numeric" min="1" max="200" step="1" placeholder="例: 130" />
+        <button id="calcBtn">計算する</button>
+        <button id="clearBtn" class="secondary" type="button">クリア</button>
+      </div>
+      <div id="error" class="error" aria-live="polite"></div>
+
+      <div id="result" class="result" aria-live="polite">
+        <div class="result-grid">
+          <div class="tile">
+            <div class="k">入力値</div>
+            <div class="v" id="outInput">-</div>
+          </div>
+          <div class="tile">
+            <div class="k">回復量上限</div>
+            <div class="v" id="outRec">-</div>
+          </div>
+          <div class="tile">
+            <div class="k">必要アトルガン青銅貨</div>
+            <div class="v" id="outCoins">-</div>
+          </div>
+          <div class="tile">
+            <div class="k">上限到達目安</div>
+            <div class="v" id="outUpper">-</div>
+          </div>
+        </div>
+        <div class="foot" id="footMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function calcRecovery(n) {
+      if (n === 200) return 0;
+      if (n === 1) return 26;
+      if (n <= 9) return 25;
+      if (n <= 18) return 24;
+      if (n <= 26) return 23;
+      if (n <= 33) return 22;
+      if (n <= 41) return 21;
+      if (n <= 49) return 20;
+      if (n <= 57) return 19;
+      if (n <= 65) return 18;
+      if (n <= 73) return 17;
+      if (n <= 81) return 16;
+      if (n <= 89) return 15;
+      if (n <= 97) return 14;
+      if (n <= 105) return 13;
+      if (n <= 113) return 12;
+      if (n <= 121) return 11;
+      if (n <= 129) return 10;
+      if (n <= 137) return 9;
+      if (n <= 145) return 8;
+      if (n <= 152) return 7;
+      if (n <= 160) return 6;
+      if (n <= 168) return 5;
+      if (n <= 176) return 4;
+      if (n <= 184) return 3;
+      if (n <= 192) return 2;
+      if (n <= 199) return 1;
+      return null;
+    }
+
+    const defense = document.getElementById('defense');
+    const calcBtn = document.getElementById('calcBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const error = document.getElementById('error');
+    const result = document.getElementById('result');
+    const outInput = document.getElementById('outInput');
+    const outRec = document.getElementById('outRec');
+    const outCoins = document.getElementById('outCoins');
+    const outUpper = document.getElementById('outUpper');
+    const footMsg = document.getElementById('footMsg');
+
+    function render() {
+      error.textContent = '';
+      result.classList.remove('show');
+
+      const raw = defense.value.trim();
+      if (raw === '') {
+        error.textContent = '1〜200 の整数を入力してください。';
+        return;
+      }
+
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1 || n > 200) {
+        error.textContent = '1〜200 の整数を入力してください。';
+        return;
+      }
+
+      const rec = calcRecovery(n);
+      if (rec === null) {
+        error.textContent = '計算できませんでした。';
+        return;
+      }
+
+      const coins = rec * 5;
+      const upper = Math.min(200, n + rec);
+
+      outInput.textContent = String(n);
+      outRec.textContent = n === 200 ? '±0' : `+${rec}`;
+      outCoins.textContent = `${coins}枚`;
+      outUpper.textContent = String(upper);
+      footMsg.textContent = n === 200 ? 'すでに最大値です。' : '';
+
+      result.classList.add('show');
+    }
+
+    calcBtn.addEventListener('click', render);
+    clearBtn.addEventListener('click', () => {
+      defense.value = '';
+      error.textContent = '';
+      result.classList.remove('show');
+      defense.focus();
+    });
+    defense.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        render();
+      }
+    });
+  </script>
+</body>
+</html>
